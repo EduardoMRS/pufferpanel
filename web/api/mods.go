@@ -20,7 +20,7 @@ func registerMods(g *gin.RouterGroup) {
 	g.Handle("OPTIONS", "/:provider/:projectId/versions", response.CreateOptions("GET"))
 }
 
-func getModProvider(name string) (mods.Provider, error) {
+func getModProvider(name string, gameID int) (mods.Provider, error) {
 	switch name {
 	case "", "modrinth":
 		return mods.NewModrinth(), nil
@@ -29,14 +29,15 @@ func getModProvider(name string) (mods.Provider, error) {
 		if apiKey == "" {
 			apiKey = os.Getenv("CURSEFORGE_API_KEY")
 		}
-		return mods.NewCurseForge(apiKey, 0), nil
+		return mods.NewCurseForge(apiKey, gameID), nil
 	default:
 		return nil, fmt.Errorf("unsupported mod provider: %s", name)
 	}
 }
 
 func searchMods(c *gin.Context) {
-	provider, err := getModProvider(c.Query("provider"))
+	gameID, _ := strconv.Atoi(c.Query("gameId"))
+	provider, err := getModProvider(c.Query("provider"), gameID)
 	if response.HandleError(c, err, http.StatusBadRequest) {
 		return
 	}
@@ -51,7 +52,8 @@ func searchMods(c *gin.Context) {
 }
 
 func getModVersions(c *gin.Context) {
-	provider, err := getModProvider(c.Param("provider"))
+	gameID, _ := strconv.Atoi(c.Query("gameId"))
+	provider, err := getModProvider(c.Param("provider"), gameID)
 	if response.HandleError(c, err, http.StatusBadRequest) {
 		return
 	}

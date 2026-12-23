@@ -3,6 +3,8 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/pufferpanel/pufferpanel/v3/middleware"
@@ -10,6 +12,14 @@ import (
 	"github.com/pufferpanel/pufferpanel/v3/response"
 	"github.com/pufferpanel/pufferpanel/v3/services"
 )
+
+const publicServersCacheTTL = 20 * time.Second
+
+var publicServersCache struct {
+	mu        sync.RWMutex
+	servers   []PublicServerStatus
+	expiresAt time.Time
+}
 
 type PublicServerStatus struct {
 	ID            string   `json:"id"`
@@ -31,6 +41,15 @@ type daemonQueryPayload struct {
 }
 
 func getPublicServers(c *gin.Context) {
+	publicServersCache.mu.RLock()
+	if time.Now().Before(publicServersCache.expiresAt) {
+		cached := publicServersCache.servers
+		publicServersCache.mu.RUnlock()
+		c.JSON(http.StatusOK, gin.H{"servers": cached})
+		return
+	}
+	publicServersCache.mu.RUnlock()
+
 	db := middleware.GetDatabase(c)
 	ns := &services.Node{DB: db}
 
@@ -76,6 +95,11 @@ func getPublicServers(c *gin.Context) {
 
 		result = append(result, entry)
 	}
+
+	publicServersCache.mu.Lock()
+	publicServersCache.servers = result
+	publicServersCache.expiresAt = time.Now().Add(publicServersCacheTTL)
+	publicServersCache.mu.Unlock()
 
 	c.JSON(http.StatusOK, gin.H{"servers": result})
 }

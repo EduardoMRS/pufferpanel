@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -19,15 +20,22 @@ type ModResult struct {
 	Provider    string `json:"provider"`
 }
 
+type ModDependency struct {
+	ProjectID      string `json:"projectId,omitempty"`
+	VersionID      string `json:"versionId,omitempty"`
+	DependencyType string `json:"dependencyType"`
+}
+
 type ModVersion struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	VersionNumber string   `json:"versionNumber"`
-	GameVersions  []string `json:"gameVersions"`
-	Loaders       []string `json:"loaders"`
-	FileName      string   `json:"fileName"`
-	DownloadURL   string   `json:"downloadUrl"`
-	FileSize      int64    `json:"fileSize"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	VersionNumber string          `json:"versionNumber"`
+	GameVersions  []string        `json:"gameVersions"`
+	Loaders       []string        `json:"loaders"`
+	FileName      string          `json:"fileName"`
+	DownloadURL   string          `json:"downloadUrl"`
+	FileSize      int64           `json:"fileSize"`
+	Dependencies  []ModDependency `json:"dependencies,omitempty"`
 }
 
 type Provider interface {
@@ -69,6 +77,18 @@ func (m *Modrinth) doJSON(endpoint string, out interface{}) error {
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
+func normalizeLoader(loader string) string {
+	l := strings.ToLower(strings.TrimSpace(loader))
+	switch l {
+	case "forger", "minecraftforge", "minecraft-forge":
+		return "forge"
+	case "neoforger", "neo-forge":
+		return "neoforge"
+	default:
+		return l
+	}
+}
+
 func (m *Modrinth) Search(query, loader, gameVersion string, limit int) ([]ModResult, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 20
@@ -77,6 +97,9 @@ func (m *Modrinth) Search(query, loader, gameVersion string, limit int) ([]ModRe
 	params := url.Values{}
 	params.Set("query", query)
 	params.Set("limit", fmt.Sprintf("%d", limit))
+
+	loader = normalizeLoader(loader)
+	gameVersion = strings.TrimSpace(gameVersion)
 
 	var facets []string
 	if loader != "" {
@@ -130,6 +153,9 @@ func (m *Modrinth) Search(query, loader, gameVersion string, limit int) ([]ModRe
 }
 
 func (m *Modrinth) Versions(projectID, loader, gameVersion string) ([]ModVersion, error) {
+	loader = normalizeLoader(loader)
+	gameVersion = strings.TrimSpace(gameVersion)
+
 	params := url.Values{}
 	if loader != "" {
 		params.Set("loaders", fmt.Sprintf(`["%s"]`, loader))
@@ -155,6 +181,11 @@ func (m *Modrinth) Versions(projectID, loader, gameVersion string) ([]ModVersion
 			Size     int64  `json:"size"`
 			Primary  bool   `json:"primary"`
 		} `json:"files"`
+		Dependencies []struct {
+			ProjectID      string `json:"project_id"`
+			VersionID      string `json:"version_id"`
+			DependencyType string `json:"dependency_type"`
+		} `json:"dependencies"`
 	}
 
 	if err := m.doJSON(endpoint, &raw); err != nil {
@@ -173,6 +204,17 @@ func (m *Modrinth) Versions(projectID, loader, gameVersion string) ([]ModVersion
 				break
 			}
 		}
+		var deps []ModDependency
+		for _, d := range v.Dependencies {
+			if d.DependencyType == "required" && (d.ProjectID != "" || d.VersionID != "") {
+				deps = append(deps, ModDependency{
+					ProjectID:      d.ProjectID,
+					VersionID:      d.VersionID,
+					DependencyType: d.DependencyType,
+				})
+			}
+		}
+
 		versions = append(versions, ModVersion{
 			ID:            v.ID,
 			Name:          v.Name,
@@ -182,6 +224,7 @@ func (m *Modrinth) Versions(projectID, loader, gameVersion string) ([]ModVersion
 			FileName:      file.Filename,
 			DownloadURL:   file.URL,
 			FileSize:      file.Size,
+			Dependencies:  deps,
 		})
 	}
 	return versions, nil

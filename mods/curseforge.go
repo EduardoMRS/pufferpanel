@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -33,7 +34,8 @@ func (c *CurseForge) Name() string {
 }
 
 func (c *CurseForge) doJSON(endpoint string, out interface{}) error {
-	if c.APIKey == "" {
+	apiKey := strings.TrimSpace(c.APIKey)
+	if apiKey == "" {
 		return fmt.Errorf("curseforge api key is not configured")
 	}
 
@@ -41,8 +43,9 @@ func (c *CurseForge) doJSON(endpoint string, out interface{}) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("x-api-key", c.APIKey)
+	req.Header.Set("x-api-key", apiKey)
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "PufferPanel-Custom/3.0")
 
 	resp, err := c.Client.Do(req)
 	if err != nil {
@@ -67,9 +70,9 @@ func (c *CurseForge) Search(query, loader, gameVersion string, limit int) ([]Mod
 	params.Set("pageSize", strconv.Itoa(limit))
 	if gameVersion != "" {
 		params.Set("gameVersion", gameVersion)
-	}
-	if modLoader := curseForgeLoaderType(loader); modLoader > 0 {
-		params.Set("modLoaderType", strconv.Itoa(modLoader))
+		if modLoader := curseForgeLoaderType(loader); modLoader > 0 {
+			params.Set("modLoaderType", strconv.Itoa(modLoader))
+		}
 	}
 
 	var raw struct {
@@ -120,9 +123,9 @@ func (c *CurseForge) Versions(projectID, loader, gameVersion string) ([]ModVersi
 	params := url.Values{}
 	if gameVersion != "" {
 		params.Set("gameVersion", gameVersion)
-	}
-	if modLoader := curseForgeLoaderType(loader); modLoader > 0 {
-		params.Set("modLoaderType", strconv.Itoa(modLoader))
+		if modLoader := curseForgeLoaderType(loader); modLoader > 0 {
+			params.Set("modLoaderType", strconv.Itoa(modLoader))
+		}
 	}
 
 	endpoint := fmt.Sprintf("https://api.curseforge.com/v1/mods/%s/files", url.PathEscape(projectID))

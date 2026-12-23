@@ -1,5 +1,5 @@
 <script setup>
-import { ref, defineAsyncComponent, inject, onMounted, onUnmounted } from 'vue'
+import { ref, computed, defineAsyncComponent, inject, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
@@ -62,6 +62,42 @@ let httpCount = 2
 
 const props = defineProps({
   server: { type: Object, required: true }
+})
+
+const defaultModsByType = {
+  'minecraft-java': { targetDir: 'mods', providers: ['modrinth', 'curseforge'], curseForgeGameId: 432 },
+  'minecraft': { targetDir: 'mods', providers: ['modrinth', 'curseforge'], curseForgeGameId: 432 },
+  'minecraft-curseforge': { targetDir: 'mods', providers: ['curseforge', 'modrinth'], curseForgeGameId: 432 },
+  'minecraft-ftb': { targetDir: 'mods', providers: ['curseforge', 'modrinth'], curseForgeGameId: 432 },
+  'minecraft-bedrock': { targetDir: 'behavior_packs', providers: ['curseforge'], curseForgeGameId: 78022 },
+  'hytale': {
+    targetDir: 'mods',
+    providers: ['curseforge'],
+    showLoader: false,
+    showVersion: false,
+    curseForgeGameId: 70216,
+    recommendedMods: [
+      {
+        id: '1434450',
+        provider: 'curseforge',
+        title: 'Source Query (A2S)',
+        description: 'Expõe contagem de jogadores, informações do jogo e mapa via protocolo A2S para o painel e o portal /status.',
+        author: 'CurseForge',
+        downloads: 0
+      }
+    ]
+  },
+  'rust': { targetDir: 'oxide/plugins', providers: ['curseforge'] },
+  'terraria-tmodloader': { targetDir: 'Mods', providers: ['curseforge'], curseForgeGameId: 431 },
+  'valheim': { targetDir: 'BepInEx/plugins', providers: ['curseforge'] },
+  'vintage-story': { targetDir: 'Mods', providers: ['curseforge'] },
+  'factorio': { targetDir: 'mods', providers: ['curseforge'] }
+}
+
+const modsConfig = computed(() => {
+  if (props.server.mods) return props.server.mods
+  const type = (props.server.type || '').toLowerCase()
+  return defaultModsByType[type] || null
 })
 
 let task = null
@@ -138,7 +174,7 @@ onUnmounted(() => {
         <files :server="server" />
       </tab>
       <tab
-        v-if="server.hasScope('server.files.edit') && server.mods"
+        v-if="server.hasScope('server.files.edit') && modsConfig"
         id="mods"
         title="Mods"
         icon="install"
@@ -146,8 +182,12 @@ onUnmounted(() => {
       >
         <mods
           :server="server"
-          :target-dir="server.mods.targetDir || 'mods'"
-          :providers="server.mods.providers || ['modrinth', 'curseforge']"
+          :target-dir="modsConfig.targetDir || 'mods'"
+          :providers="modsConfig.providers || ['modrinth', 'curseforge']"
+          :show-loader="modsConfig.showLoader !== false"
+          :show-version="modsConfig.showVersion !== false"
+          :curse-forge-game-id="modsConfig.curseForgeGameId || 0"
+          :recommended-mods="modsConfig.recommendedMods || []"
         />
       </tab>
       <tab
