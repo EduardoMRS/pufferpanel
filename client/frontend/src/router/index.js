@@ -19,6 +19,10 @@ export default function(api) {
   })
 
   router.beforeEach((to) => {
+    if (to.meta.public) {
+      return true
+    }
+
     if (to.meta.noAuth && api.auth.isLoggedIn()) {
         return defaultRoute(api)
     }

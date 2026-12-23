@@ -23,6 +23,10 @@ const Files = defineAsyncComponent({
   loader: () => import('../server/Files.vue'),
   loadingComponent: Loader
 })
+const Mods = defineAsyncComponent({
+  loader: () => import('../server/Mods.vue'),
+  loadingComponent: Loader
+})
 const Settings = defineAsyncComponent({
   loader: () => import('../server/Settings.vue'),
   loadingComponent: Loader
@@ -134,6 +138,19 @@ onUnmounted(() => {
         <files :server="server" />
       </tab>
       <tab
+        v-if="server.hasScope('server.files.edit') && server.mods"
+        id="mods"
+        title="Mods"
+        icon="install"
+        hotkey="t m"
+      >
+        <mods
+          :server="server"
+          :target-dir="server.mods.targetDir || 'mods'"
+          :providers="server.mods.providers || ['modrinth', 'curseforge']"
+        />
+      </tab>
+      <tab
         v-if="server.hasScope('server.data.view') || server.hasScope('server.flags.view')"
         id="settings"
         :title="t('servers.Settings')"
@@ -175,7 +192,7 @@ onUnmounted(() => {
         id="backups"
         :title="t('backup.Backup')"
         icon="backup"
-        hotkey="t 7"
+        hotkey="t b"
       >
         <backup :server="server" />
       </tab>

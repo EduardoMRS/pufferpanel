@@ -18,8 +18,9 @@ type Server struct {
 	IP   string `gorm:"" json:"-" validate:"omitempty,ip|fqdn"`
 	Port uint16 `gorm:"" json:"-" validate:"omitempty"`
 
-	Type string `gorm:"NOT NULL;default='generic'" json:"-" validate:"required,printascii"`
-	Icon string `gorm:"" json:"-"`
+	Type   string `gorm:"NOT NULL;default='generic'" json:"-" validate:"required,printascii"`
+	Icon   string `gorm:"" json:"-"`
+	Public bool   `gorm:"column:public;not null;default:false" json:"-"`
 
 	CreatedAt time.Time `json:"-"`
 	UpdatedAt time.Time `json:"-"`

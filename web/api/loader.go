@@ -28,4 +28,6 @@ func RegisterRoutes(rg *gin.RouterGroup) {
 	registerUserSettings(rg.Group("/userSettings"))
 
 	rg.GET("/config", panelConfig)
+	rg.GET("/public/servers", getPublicServers)
+	registerMods(rg.Group("/mods"))
 }

@@ -40,6 +40,9 @@ func registerServers(g *gin.RouterGroup) {
 	g.Handle("OPTIONS", "/:serverId/name", response.CreateOptions("PUT"))
 	g.Handle("OPTIONS", "/:serverId/name/:name", response.CreateOptions("PUT"))
 
+	g.Handle("PUT", "/:serverId/public", middleware.RequiresPermission(scopes.ScopeServerEditDefinition), middleware.ResolveServerPanel, middleware.HasTransaction, setServerPublic)
+	g.Handle("OPTIONS", "/:serverId/public", response.CreateOptions("PUT"))
+
 	g.Handle("GET", "/:serverId/definition", middleware.RequiresPermission(scopes.ScopeServerViewDefinition), middleware.ResolveServerPanel, proxyServerRequest)
 	g.Handle("PUT", "/:serverId/definition", middleware.RequiresPermission(scopes.ScopeServerEditDefinition), middleware.ResolveServerPanel, middleware.HasTransaction, editServer)
 	g.Handle("OPTIONS", "/:serverId/definition", response.CreateOptions("PUT", "GET"))
@@ -116,6 +119,9 @@ func registerServers(g *gin.RouterGroup) {
 
 	g.POST("/:serverId/extract/*filename", middleware.RequiresPermission(scopes.ScopeServerFileEdit), middleware.ResolveServerPanel, proxyServerRequest)
 	g.OPTIONS("/:serverId/extract/*filename", response.CreateOptions("POST"))
+
+	g.POST("/:serverId/mods/install", middleware.RequiresPermission(scopes.ScopeServerFileEdit), middleware.ResolveServerPanel, proxyServerRequest)
+	g.OPTIONS("/:serverId/mods/install", response.CreateOptions("POST"))
 
 	g.GET("/:serverId/backup", middleware.RequiresPermission(scopes.ScopeServerBackupView), middleware.ResolveServerPanel, getBackups)
 	g.OPTIONS("/:serverId/backup", response.CreateOptions("GET"))
@@ -901,6 +907,27 @@ func renameServer(c *gin.Context) {
 	}
 
 	c.Status(http.StatusNoContent)
+}
+
+func setServerPublic(c *gin.Context) {
+	server := getServerFromGin(c)
+	db := middleware.GetDatabase(c)
+	ss := &services.Server{DB: db}
+
+	var body struct {
+		Public bool `json:"public"`
+	}
+	if err := c.BindJSON(&body); err != nil {
+		response.HandleError(c, err, http.StatusBadRequest)
+		return
+	}
+
+	server.Public = body.Public
+	if err := ss.Update(server); response.HandleError(c, err, http.StatusInternalServerError) {
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"public": server.Public})
 }
 
 // @Summary Update server data

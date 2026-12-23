@@ -6780,6 +6780,21 @@ $mdi-icons: (
 .icon-server-root {
   @include icon-name(home);
 }
+.icon-refresh {
+  @include icon-name(refresh);
+}
+.icon-cube {
+  @include icon-name(cube);
+}
+.icon-gamepad-variant {
+  @include icon-name(gamepad-variant);
+}
+.icon-sword-cross {
+  @include icon-name(sword-cross);
+}
+.icon-crosshairs-gps {
+  @include icon-name(crosshairs-gps);
+}
 .icon-path-separator {
   @include icon-name(chevron-right);
 }

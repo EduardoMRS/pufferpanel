@@ -36,6 +36,7 @@ const themeApi = inject('theme')
 const masterUrl = ref('')
 const panelTitle = ref('')
 const registrationEnabled = ref(true)
+const curseforgeApiKey = ref('')
 const theme = ref('PufferPanel')
 const themeSettings = ref([])
 
@@ -79,7 +80,8 @@ async function savePanelSettings() {
     'panel.settings.companyName': panelTitle.value,
     'panel.settings.defaultTheme': theme.value,
     'panel.settings.themeSettings': themeApi.serializeThemeSettings(themeSettings.value),
-    'panel.registrationEnabled': registrationEnabled.value
+    'panel.registrationEnabled': registrationEnabled.value,
+    'panel.mods.curseforgeApiKey': curseforgeApiKey.value
   })
   toast.success(t('settings.Saved'))
 }
@@ -103,6 +105,7 @@ onMounted(async () => {
   panelTitle.value = await api.settings.get('panel.settings.companyName')
   const regEnabled = await api.settings.get('panel.registrationEnabled')
   registrationEnabled.value = (regEnabled === "true" || regEnabled === true)
+  curseforgeApiKey.value = await api.settings.get('panel.mods.curseforgeApiKey')
   theme.value = await api.settings.get('panel.settings.defaultTheme')
   emailProvider.value = await api.settings.get('panel.email.provider')
   emailProviderChanged(emailProvider.value)
@@ -130,6 +133,7 @@ function updateThemeSetting(name, newSetting) {
         <icon name="auto-fix" @click="autofillMasterUrl()" />
       </div>
       <text-field v-model="panelTitle" :label="t('settings.CompanyName')" />
+      <text-field v-model="curseforgeApiKey" type="password" label="CurseForge API Key" hint="Usada para pesquisar e baixar mods do CurseForge (opcional se CURSEFORGE_API_KEY estiver no ambiente)" />
       <toggle v-model="registrationEnabled" :label="t('settings.RegistrationEnabled')" :hint="t('settings.RegistrationEnabledHint')" />
       <dropdown v-model="theme" :options="$theme.getThemes()" :label="t('settings.DefaultTheme')" @change="themeChanged()" />
       <theme-setting v-for="(setting, name) in themeSettings" :key="name" :model-value="setting" @update:modelValue="updateThemeSetting(name, $event)" />

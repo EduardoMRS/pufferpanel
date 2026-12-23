@@ -82,6 +82,11 @@ export class ServerApi {
     return true
   }
 
+  async setPublic(id, isPublic) {
+    const res = await this._api.put(`/api/servers/${id}/public`, { public: !!isPublic })
+    return res.data.public
+  }
+
   async sendCommand(id, command) {
     await this._api.post(`/api/servers/${id}/console`, command)
     return true

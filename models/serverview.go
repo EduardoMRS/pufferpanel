@@ -16,6 +16,7 @@ type ServerView struct {
 	Port         uint16           `json:"port,omitempty"`
 	Type         string           `json:"type"`
 	Icon         string           `json:"icon,omitempty"`
+	Public       bool             `json:"public"`
 	CanGetStatus bool             `json:"canGetStatus,omitempty"`
 } //@name ServerInfo
 
@@ -33,6 +34,7 @@ func FromServer(server *Server) *ServerView {
 		Port:       server.Port,
 		Type:       server.Type,
 		Icon:       server.Icon,
+		Public:     server.Public,
 		Node:       FromNode(&server.Node),
 	}
 

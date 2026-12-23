@@ -6,6 +6,19 @@ export default (api) => [
     redirect: () => defaultRoute(api)
   },
   {
+    path: '/status',
+    component: () => import('@/views/Status.vue'),
+    name: 'PublicStatus',
+    meta: {
+      label: 'Status',
+      permission: true,
+      icon: 'stats',
+      hotkey: 'g p',
+      public: true,
+      noAuth: true
+    }
+  },
+  {
     path: '/auth/login',
     component: () => import('@/views/Login.vue'),
     name: 'Login',

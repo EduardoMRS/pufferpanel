@@ -188,6 +188,7 @@ var editableStringEntries = []config.StringEntry{
 	config.DefaultTheme,
 	config.ThemeSettings,
 	config.MasterUrl,
+	config.CurseForgeApiKey,
 }
 var editableBoolEntries = []config.BoolEntry{
 	config.RegistrationEnabled,

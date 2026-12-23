@@ -101,6 +101,7 @@ func RegisterServerRoutes(e *gin.RouterGroup) {
 
 		l.POST("/:serverId/archive/*filename", middleware.ResolveServerNode, archive)
 		l.POST("/:serverId/extract/*filename", middleware.ResolveServerNode, extract)
+		l.POST("/:serverId/mods/install", middleware.ResolveServerNode, installMod)
 
 		l.POST("/:serverId/backup/create", middleware.ResolveServerNode, createBackup)
 		l.DELETE("/:serverId/backup", middleware.ResolveServerNode, deleteBackup)
@@ -1061,11 +1062,10 @@ func queryServer(c *gin.Context) {
 	result := make(map[string]interface{})
 
 	switch server.Query.Type {
-	case "minecraft":
+	case "minecraft", "a2s", "source", "steam":
 		ip := cast.ToString(server.DataToMap()["ip"])
 		if ip == "" {
-			c.Status(http.StatusNoContent)
-			return
+			ip = "127.0.0.1"
 		}
 
 		port := cast.ToInt(server.DataToMap()["port"])
@@ -1074,12 +1074,12 @@ func queryServer(c *gin.Context) {
 			return
 		}
 
-		res, err := query.Minecraft(ip, port)
+		key, res, err := query.Run(server.Query.Type, ip, port)
 		if err != nil {
 			c.Status(http.StatusNoContent)
 			return
 		}
-		result["minecraft"] = res
+		result[key] = res
 	default:
 		c.Status(http.StatusNoContent)
 		return

@@ -27,17 +27,18 @@ onUnmounted(() => {
 
 <template>
   <div class="query">
-    <div v-if="data.minecraft" class="minecraft">
+    <div v-for="(entry, key) in data" :key="key" :class="key">
       <span class="playerCountText">
-        {{ t('servers.NumPlayersOnline', {current: data.minecraft.numPlayers, max: data.minecraft.maxPlayers}) }}
+        {{ t('servers.NumPlayersOnline', {current: entry.numPlayers, max: entry.maxPlayers}) }}
       </span>
       <progress
         class="playerCountBar"
-        :value="data.minecraft.numPlayers"
-        :max="data.minecraft.maxPlayers"
+        :value="entry.numPlayers"
+        :max="entry.maxPlayers"
       />
-      <div v-if="(data.minecraft.players || []).length > 0" class="players">
-        <div v-for="player in data.minecraft.players || []" :key="player" v-text="player" />
+      <div v-if="entry.map" class="map">{{ entry.map }}</div>
+      <div v-if="(entry.players || []).length > 0" class="players">
+        <div v-for="player in entry.players || []" :key="player" v-text="player" />
       </div>
     </div>
   </div>

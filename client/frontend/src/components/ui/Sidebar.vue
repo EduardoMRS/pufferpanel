@@ -43,7 +43,7 @@ function toggleMini() {
           :to="route"
         >
           <list-item-icon v-if="route.meta.icon" :icon="route.meta.icon" />
-          <list-item-content v-text="t(route.meta.tkey ? route.meta.tkey : 'common.navigation.' + route.name)" />
+          <list-item-content v-text="route.meta.label ? route.meta.label : t(route.meta.tkey ? route.meta.tkey : 'common.navigation.' + route.name)" />
         </list-item>
       </list>
     </div>

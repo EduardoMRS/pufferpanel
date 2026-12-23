@@ -30,6 +30,19 @@ const edit = ref("")
 const editorOpen = ref(false)
 const serverJson = ref(null)
 const deleting = ref(false)
+const isPublic = ref(Boolean(props.server.public))
+const savingPublic = ref(false)
+
+async function togglePublic() {
+  savingPublic.value = true
+  try {
+    const next = await props.server.setPublic(!isPublic.value)
+    isPublic.value = Boolean(next)
+    toast.success(t('settings.Saved'))
+  } finally {
+    savingPublic.value = false
+  }
+}
 
 function editDefinition() {
   edit.value = JSON.stringify(def.value, undefined, 4)
@@ -83,6 +96,15 @@ onMounted(async () => {
 <template>
   <div class="admin">
     <h2 v-text="t('servers.Admin')" />
+    <btn
+      v-if="server.hasScope('server.definition.edit')"
+      :disabled="savingPublic"
+      :variant="isPublic ? 'contained' : 'text'"
+      :color="isPublic ? 'primary' : undefined"
+      @click="togglePublic()"
+    >
+      <icon name="globe" />{{ isPublic ? 'Public Status: ON' : 'Public Status: OFF' }}
+    </btn>
     <btn v-if="server.hasScope('server.definition.view')" v-hotkey="'a e'" variant="text" @click="editDefinition()"><icon name="edit" />{{ t('servers.EditDefinition') }}</btn>
     <btn v-if="server.hasScope('server.delete')" color="error" @click="deleteServer()"><icon name="remove" />{{ t('servers.Delete') }}</btn>
     <btn v-if="server.hasScope('server.delete')" color="error" variant="text" @click="deleteServer(true)"><icon name="remove" />{{ t('servers.ForceDelete') }}</btn>
