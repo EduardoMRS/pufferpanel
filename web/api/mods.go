@@ -30,6 +30,10 @@ func getModProvider(name string, gameID int) (mods.Provider, error) {
 			apiKey = os.Getenv("CURSEFORGE_API_KEY")
 		}
 		return mods.NewCurseForge(apiKey, gameID), nil
+	case "thunderstore":
+		return mods.NewThunderstore("valheim"), nil
+	case "vintagestory":
+		return mods.NewVintageStory(), nil
 	default:
 		return nil, fmt.Errorf("unsupported mod provider: %s", name)
 	}

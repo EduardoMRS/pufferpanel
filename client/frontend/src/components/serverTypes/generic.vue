@@ -87,11 +87,18 @@ const defaultModsByType = {
       }
     ]
   },
-  'rust': { targetDir: 'oxide/plugins', providers: ['curseforge'] },
+  'rust': { targetDir: 'oxide/plugins', providers: [], showLoader: false, showVersion: false },
   'terraria-tmodloader': { targetDir: 'Mods', providers: ['curseforge'], curseForgeGameId: 431 },
-  'valheim': { targetDir: 'BepInEx/plugins', providers: ['curseforge'] },
-  'vintage-story': { targetDir: 'Mods', providers: ['curseforge'] },
-  'factorio': { targetDir: 'mods', providers: ['curseforge'] }
+  'valheim': { targetDir: 'BepInEx/plugins', providers: ['thunderstore'], showLoader: false, showVersion: false },
+  'vintage-story': { targetDir: 'Mods', providers: ['vintagestory'], showLoader: false },
+  'factorio': { targetDir: 'mods', providers: [], showLoader: false, showVersion: false },
+  'ark': { targetDir: 'ShooterGame/Content/Mods', providers: [], showLoader: false, showVersion: false },
+  '7days2die': { targetDir: 'Mods', providers: [], showLoader: false, showVersion: false },
+  'zomboid': { targetDir: 'mods', providers: [], showLoader: false, showVersion: false },
+  'unturned': { targetDir: 'Servers/default/Workshop/Content', providers: [], showLoader: false, showVersion: false },
+  'gmod': { targetDir: 'garrysmod/addons', providers: [], showLoader: false, showVersion: false },
+  'arma3': { targetDir: 'mods', providers: [], showLoader: false, showVersion: false },
+  'starbound': { targetDir: 'mods', providers: [], showLoader: false, showVersion: false }
 }
 
 const modsConfig = computed(() => {

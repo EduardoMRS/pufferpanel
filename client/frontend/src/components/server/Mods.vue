@@ -15,7 +15,14 @@ const props = defineProps({
 
 const toast = inject('toast')
 
-const provider = ref(props.providers[0] || 'modrinth')
+const providerLabels = {
+  modrinth: 'Modrinth',
+  curseforge: 'CurseForge',
+  thunderstore: 'Thunderstore',
+  vintagestory: 'Vintage Story Mod DB'
+}
+
+const provider = ref(props.providers[0] || '')
 const searchQuery = ref('')
 const loader = ref('')
 const gameVersion = ref('')
@@ -48,6 +55,36 @@ const isSameVersionInstalled = computed(() =>
 const installedFiles = ref([])
 const loadingInstalled = ref(false)
 const installedFilter = ref('')
+const uploading = ref(false)
+const fileInput = ref(null)
+
+function triggerUpload() {
+  fileInput.value?.click()
+}
+
+async function handleFileUpload(event) {
+  const files = Array.from(event.target.files || [])
+  event.target.value = ''
+  if (!files.length) return
+
+  uploading.value = true
+  try {
+    for (const file of files) {
+      const targetPath = `${props.targetDir}/${file.name}`
+      const res = await fetch(`/api/servers/${props.server.id}/file/${encodeURIComponent(targetPath).replace(/%2F/g, '/')}`, {
+        method: 'PUT',
+        body: file
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    }
+    toast?.success?.(`${files.length} arquivo(s) enviado(s) para ${props.targetDir}/`)
+    await loadInstalled()
+  } catch (err) {
+    toast?.error?.(`Erro ao enviar mod: ${err.message}`)
+  } finally {
+    uploading.value = false
+  }
+}
 
 const filteredInstalled = computed(() => {
   const q = installedFilter.value.trim().toLowerCase()
@@ -195,6 +232,25 @@ async function installVersion(version) {
   }
 }
 
+async function toggleInstalled(file) {
+  const isDisabled = file.name.endsWith('.disabled')
+  const newName = isDisabled ? file.name.slice(0, -'.disabled'.length) : `${file.name}.disabled`
+  const oldPath = `${props.targetDir}/${file.name}`
+  const newPath = `${props.targetDir}/${newName}`
+  try {
+    const res = await fetch(`/api/servers/${props.server.id}/file/${encodeURIComponent(oldPath).replace(/%2F/g, '/')}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target: newPath })
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    toast?.success?.(isDisabled ? `Mod ${newName} ativado` : `Mod ${file.name} desativado`)
+    await loadInstalled()
+  } catch (err) {
+    toast?.error?.(`Erro ao ${isDisabled ? 'ativar' : 'desativar'}: ${err.message}`)
+  }
+}
+
 async function removeInstalled(file) {
   try {
     const res = await fetch(`/api/servers/${props.server.id}/file/${props.targetDir}/${encodeURIComponent(file.name)}`, {
@@ -250,13 +306,13 @@ onMounted(async () => {
   <div class="mods-manager">
     <h2>Mods ({{ targetDir }}/)</h2>
 
-    <form class="mods-search" @submit.prevent="searchMods">
+    <form v-if="providers.length > 0" class="mods-search" @submit.prevent="searchMods">
       <select v-model="provider" class="mods-provider">
         <option v-for="p in providers" :key="p" :value="p">
-          {{ p === 'curseforge' ? 'CurseForge' : 'Modrinth' }}
+          {{ providerLabels[p] || p }}
         </option>
       </select>
-      <input v-model="searchQuery" type="text" :placeholder="`Pesquisar mod no ${provider === 'curseforge' ? 'CurseForge' : 'Modrinth'}...`" />
+      <input v-model="searchQuery" type="text" :placeholder="`Pesquisar mod no ${providerLabels[provider] || provider}...`" />
       <input
         v-if="showLoader"
         v-model="loader"
@@ -397,6 +453,16 @@ onMounted(async () => {
         <h3>Instalados em {{ targetDir }}/ ({{ installedFiles.length }})</h3>
         <div class="installed-actions">
           <input
+            ref="fileInput"
+            type="file"
+            multiple
+            style="display: none"
+            @change="handleFileUpload"
+          />
+          <btn variant="text" color="primary" :disabled="uploading" @click="triggerUpload">
+            <icon name="upload" />{{ uploading ? 'Enviando...' : 'Enviar arquivo' }}
+          </btn>
+          <input
             v-model="installedFilter"
             type="text"
             class="installed-search"
@@ -411,11 +477,19 @@ onMounted(async () => {
       <div v-else-if="installedFiles.length === 0">Nenhum mod instalado ainda.</div>
       <div v-else-if="filteredInstalled.length === 0">Nenhum mod encontrado para "{{ installedFilter }}".</div>
       <div v-else class="installed-list">
-        <div v-for="file in filteredInstalled" :key="file.name" class="installed-row">
-          <span class="installed-name">{{ file.name }}</span>
-          <btn color="error" variant="text" @click="removeInstalled(file)">
-            <icon name="remove" />Remover
-          </btn>
+        <div v-for="file in filteredInstalled" :key="file.name" class="installed-row" :class="{ 'is-disabled': file.name.endsWith('.disabled') }">
+          <div class="installed-name-wrap">
+            <span class="installed-name">{{ file.name }}</span>
+            <span v-if="file.name.endsWith('.disabled')" class="disabled-badge">Desativado</span>
+          </div>
+          <div class="installed-row-actions">
+            <btn variant="text" @click="toggleInstalled(file)">
+              {{ file.name.endsWith('.disabled') ? 'Ativar' : 'Desativar' }}
+            </btn>
+            <btn color="error" variant="text" @click="removeInstalled(file)">
+              <icon name="remove" />Remover
+            </btn>
+          </div>
         </div>
       </div>
     </div>
@@ -682,11 +756,39 @@ onMounted(async () => {
   min-width: 200px;
 }
 
+.installed-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
 .installed-name {
   font-size: 0.88rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.installed-row.is-disabled .installed-name {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.disabled-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(255, 193, 7, 0.18);
+  color: #ffc107;
+  flex-shrink: 0;
+}
+
+.installed-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
 }
 
 .version-row,
